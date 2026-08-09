@@ -65,7 +65,7 @@ class Judging {
         } catch (PDOException $e) {
             $this->db->rollBack();
             error_log("Judging::saveCriteria — " . $e->getMessage());
-            return false;
+            throw new Exception('Failed to save criteria: ' . $e->getMessage());
         }
     }
 

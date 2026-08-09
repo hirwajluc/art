@@ -21,17 +21,17 @@ require_once __DIR__ . '/../db.php'; // gives $pdo
 $log    = [];
 $errors = [];
 
-function jstep(string $label, callable $fn) use (&$log, &$errors): void {
+$jstep = function(string $label, callable $fn) use (&$log, &$errors): void {
     try {
         $result = $fn();
         $log[] = "✅ $label" . ($result ? " — $result" : '');
     } catch (PDOException $e) {
         $errors[] = "❌ $label — " . $e->getMessage();
     }
-}
+};
 
 // ── 1. jury_criteria ─────────────────────────────────────────────────────────
-jstep('Create table: jury_criteria', function() use ($pdo) {
+$jstep('Create table: jury_criteria', function() use ($pdo) {
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `jury_criteria` (
             `id`            INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -50,7 +50,7 @@ jstep('Create table: jury_criteria', function() use ($pdo) {
 });
 
 // ── 2. Seed default criteria ──────────────────────────────────────────────────
-jstep('Seed default scoring criteria', function() use ($pdo) {
+$jstep('Seed default scoring criteria', function() use ($pdo) {
     $count = (int)$pdo->query("SELECT COUNT(*) FROM jury_criteria")->fetchColumn();
     if ($count > 0) return 'Already seeded — skipped';
     $pdo->exec("
@@ -65,7 +65,7 @@ jstep('Seed default scoring criteria', function() use ($pdo) {
 });
 
 // ── 3. jury_evaluations ───────────────────────────────────────────────────────
-jstep('Create table: jury_evaluations', function() use ($pdo) {
+$jstep('Create table: jury_evaluations', function() use ($pdo) {
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `jury_evaluations` (
             `id`                INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -92,7 +92,7 @@ jstep('Create table: jury_evaluations', function() use ($pdo) {
 });
 
 // ── 4. jury_scores ────────────────────────────────────────────────────────────
-jstep('Create table: jury_scores', function() use ($pdo) {
+$jstep('Create table: jury_scores', function() use ($pdo) {
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `jury_scores` (
             `id`            INT  NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -109,7 +109,7 @@ jstep('Create table: jury_scores', function() use ($pdo) {
 });
 
 // ── 5. Ensure admin_activity_logs exists (used by judging audit trail) ────────
-jstep('Verify admin_activity_logs table exists', function() use ($pdo) {
+$jstep('Verify admin_activity_logs table exists', function() use ($pdo) {
     $r = $pdo->query("SHOW TABLES LIKE 'admin_activity_logs'")->fetchColumn();
     if (!$r) {
         $pdo->exec("
@@ -130,7 +130,7 @@ jstep('Verify admin_activity_logs table exists', function() use ($pdo) {
 });
 
 // ── 6. Add password_setup_token columns to admin_users ────────────────────────
-jstep('Add password_setup_token columns to admin_users', function() use ($pdo) {
+$jstep('Add password_setup_token columns to admin_users', function() use ($pdo) {
     $col = $pdo->query("SHOW COLUMNS FROM admin_users LIKE 'password_setup_token'")->fetchAll();
     if (empty($col)) {
         $pdo->exec("ALTER TABLE admin_users ADD COLUMN password_setup_token VARCHAR(64) NULL, ADD COLUMN token_expires_at DATETIME NULL");

@@ -25,5 +25,9 @@ Thumbs.db
 .env
 .env.local
 
+# Local-only DB overrides (never touch the remote/prod config on push)
+db.local.php
+admin/config/database.local.php
+
 # Composer (if added later)
 vendor/

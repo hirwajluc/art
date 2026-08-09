@@ -5,6 +5,11 @@ $dbname = 'Sql1800295_4';  // Your database name
 $username = 'Sql1800295';  // Your database username
 $password = 'GreaterPass123!';  // Replace with your actual password
 
+// Local dev override — gitignored, never pushed, never present on prod.
+if (file_exists(__DIR__ . '/db.local.php')) {
+    require __DIR__ . '/db.local.php';
+}
+
 // PDO options for better security and error handling
 $options = [
     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
