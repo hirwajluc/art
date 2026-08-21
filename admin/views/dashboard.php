@@ -38,7 +38,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon">
-                        <i class="fas fa-clock"></i>
+                        <i class="fas fa-warning"></i>
                     </div>
                     <div class="stat-number"><?php echo $stats['rejected_submissions']; ?></div>
                     <div class="stat-label">Rejected</div>
