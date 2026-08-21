@@ -40,7 +40,7 @@
                     <div class="stat-icon">
                         <i class="fas fa-clock"></i>
                     </div>
-                    <div class="stat-number"><?php echo $stats['pending_submissions']; ?></div>
+                    <div class="stat-number"><?php echo $stats['rejected_submissions']; ?></div>
                     <div class="stat-label">Rejected</div>
                 </div>
                 <div class="stat-card">
