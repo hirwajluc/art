@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mysql -h 31.11.39.158 -u Sql1800295 -p'GreaterPass123!' Sql1800295_4 -e \"SHOW TABLES LIKE 'jury_%';\")",
+      "Bash(php -r ' *)",
+      "Read(//Applications/XAMPP/xamppfiles/bin/**)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -v)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -r ' *)",
+      "Bash(find /Applications/XAMPP/xamppfiles/logs -iname \"*error*\" 2>/dev/null; echo \"---\"; find /Applications/XAMPP/xamppfiles/htdocs/art -iname \"*.log\" 2>/dev/null)",
+      "Read(//Applications/XAMPP/xamppfiles/logs/**)",
+      "Read(//Applications/XAMPP/xamppfiles/etc/**)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -l /Applications/XAMPP/xamppfiles/htdocs/art/admin/models/Judging.php)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -l /Applications/XAMPP/xamppfiles/htdocs/art/admin/config/database.php)",
+      "Bash(grep -n \"pdo_mysql\\\\|^extension=mysqli\" /Applications/XAMPP/xamppfiles/etc/php.ini)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -m)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -l /Applications/XAMPP/xamppfiles/htdocs/art/db.php)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -l /Applications/XAMPP/xamppfiles/htdocs/art/db.local.php)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -l /Applications/XAMPP/xamppfiles/htdocs/art/admin/config/database.local.php)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/mysql -h 127.0.0.1 -u root Sql1800295_4 -e \"SHOW TABLES LIKE '%jury%';\")",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/mysql -h 127.0.0.1 -u root Sql1800295_4 -e \"SHOW TABLES;\")",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php /Applications/XAMPP/xamppfiles/htdocs/art/admin/judging_migration.php)",
+      "Bash(sed -i '' 's/^jstep\\(/$jstep\\(/' judging_migration.php)",
+      "Bash(grep -n '\\\\$jstep\\(' judging_migration.php)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/php -l /Applications/XAMPP/xamppfiles/htdocs/art/admin/judging_migration.php)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/mysql -h 127.0.0.1 -u root Sql1800295_4 -e \"SHOW TABLES LIKE '%jury%'; SELECT id,name,max_score FROM jury_criteria;\")",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)",
+      "Bash(/Applications/XAMPP/xamppfiles/bin/mysql -h 127.0.0.1 -u root Sql1800295_4 -e \"SELECT id, name, description, max_score, display_order FROM jury_criteria ORDER BY display_order;\")"
+    ]
+  }
+}

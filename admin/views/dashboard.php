@@ -38,6 +38,13 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-number"><?php echo $stats['pending_submissions']; ?></div>
+                    <div class="stat-label">Rejected</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
                         <i class="fas fa-check-circle"></i>
                     </div>
                     <div class="stat-number"><?php echo $stats['approved_submissions']; ?></div>
