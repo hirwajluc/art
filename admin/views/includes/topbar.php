@@ -35,6 +35,9 @@ switch($currentPage) {
     case 'email_campaigns':
         $pageTitle = 'Email Campaigns';
         break;
+    case 'winner_emails':
+        $pageTitle = 'Winner Emails';
+        break;
     case 'judges':
     case 'create_judge':
     case 'edit_judge':

@@ -63,6 +63,11 @@ $isAdmin = ($currentUser['role'] === 'admin');
             </a>
         </li>
         <li class="nav-item">
+            <a href="?page=winner_emails" class="nav-link <?php echo $currentPage === 'winner_emails' ? 'active' : ''; ?>">
+                <i class="fas fa-envelope-open-text"></i> Winner Emails
+            </a>
+        </li>
+        <li class="nav-item">
             <a href="?page=export" class="nav-link <?php echo $currentPage === 'export' ? 'active' : ''; ?>">
                 <i class="fas fa-download"></i> Export Data
             </a>

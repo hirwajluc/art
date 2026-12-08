@@ -31,3 +31,11 @@ admin/config/database.local.php
 
 # Composer (if added later)
 vendor/
+
+# Winner certificate PDFs (uploaded in the admin panel, never committed)
+admin/certificates/*
+!admin/certificates/.htaccess
+!admin/certificates/index.html
+
+# Local-only setting for the Winner Emails page (certificate folder path)
+admin/config/winner_emails.local.php

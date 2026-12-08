@@ -77,6 +77,7 @@ $adminOnlyPages = [
     'settings', 'save_settings', 'send_test_email', 'submission_versions',
     'judges', 'create_judge', 'edit_judge', 'delete_judge', 'toggle_judge', 'reset_judge_password',
     'judging_criteria', 'save_criteria', 'judging_results', 'reopen_evaluation',
+    'winner_emails', 'winner_emails_api', 'winner_certificate',
 ];
 
 if (!in_array($page, $publicPages)) {
@@ -569,6 +570,127 @@ switch ($page) {
             echo "Error loading winners: " . htmlspecialchars($e->getMessage());
         }
         break;
+
+    // -----------------------------------------------------------------------
+    // Winner congratulation emails — sent only when an admin clicks
+    // "Send Emails" (or "Retry") on this page. Nothing here runs on its own.
+    // -----------------------------------------------------------------------
+    case 'winner_emails':
+        require_once __DIR__ . '/config/database.php';
+        require_once __DIR__ . '/models/WinnerNotification.php';
+        try {
+            $database = new Database();
+            $db       = $database->getConnection();
+            $wn       = new WinnerNotification($db);
+
+            $winnersByCategory = $wn->getWinners();
+            $certificateDir    = $wn->getCertificateDir();
+            $certificateCount  = $wn->countCertificateFiles();
+
+            if (empty($_SESSION['winner_emails_csrf'])) {
+                $_SESSION['winner_emails_csrf'] = bin2hex(random_bytes(32));
+            }
+            $csrfToken = $_SESSION['winner_emails_csrf'];
+
+            $currentUser = [
+                'id'        => $_SESSION['user_id'],
+                'full_name' => $_SESSION['user_full_name'] ?? 'Admin User',
+                'email'     => $_SESSION['user_email']     ?? 'admin@greaterproject.eu',
+                'role'      => $_SESSION['user_role']      ?? 'admin',
+            ];
+            $currentPage = 'winner_emails';
+            include __DIR__ . '/views/winner_emails.php';
+        } catch (Exception $e) {
+            echo "Error loading winner emails: " . htmlspecialchars($e->getMessage());
+        }
+        break;
+
+    // JSON actions for the Winner Emails page: preview (sends nothing), send, upload
+    case 'winner_emails_api':
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+        require_once __DIR__ . '/config/database.php';
+        require_once __DIR__ . '/models/WinnerNotification.php';
+
+        $respond = function ($data, $status = 200) {
+            http_response_code($status);
+            echo json_encode($data);
+            exit;
+        };
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            $respond(['success' => false, 'message' => 'POST required'], 405);
+        }
+        if (($_GET['action'] ?? '') === 'upload' && empty($_POST) && empty($_FILES)
+            && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            // PHP drops the whole request when it is larger than post_max_size
+            $respond(['success' => false, 'code' => 'too_large',
+                      'message' => 'The upload is larger than the server accepts. Upload fewer files at a time.'], 413);
+        }
+        $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
+        if (empty($_SESSION['winner_emails_csrf']) || !is_string($token)
+            || !hash_equals($_SESSION['winner_emails_csrf'], $token)) {
+            $respond(['success' => false, 'code' => 'csrf', 'message' => 'Your session has expired. Reload the page.'], 403);
+        }
+
+        try {
+            $wn     = new WinnerNotification();
+            $action = $_GET['action'] ?? '';
+            $adminId = (int)$_SESSION['user_id'];
+
+            if ($action === 'upload') {
+                $results = $wn->storeUploads($_FILES['certificates'] ?? [], !empty($_POST['replace']), $adminId);
+                $respond(['success' => true, 'results' => $results]);
+            }
+
+            $in = json_decode(file_get_contents('php://input'), true);
+            if (!is_array($in)) {
+                $respond(['success' => false, 'message' => 'Invalid request body'], 400);
+            }
+            $submissionId = (int)($in['submission_id'] ?? 0);
+            $cc           = $in['cc'] ?? '';
+
+            if ($action === 'preview') {
+                $respond($wn->preview($submissionId, $cc));
+            }
+            if ($action === 'send') {
+                $retry  = (($in['retry'] ?? false) === true);
+                $expect = (isset($in['expect']) && is_array($in['expect'])) ? $in['expect'] : [];
+                $respond($wn->send($submissionId, $cc, $retry, $expect, $adminId));
+            }
+            $respond(['success' => false, 'message' => 'Unknown action'], 400);
+        } catch (Throwable $e) {
+            error_log('winner_emails_api — ' . $e->getMessage());
+            $respond(['success' => false, 'code' => 'server_error', 'message' => 'Server error: ' . $e->getMessage()], 500);
+        }
+        break;
+
+    // The matched certificate PDF of a winner, for checking before sending
+    case 'winner_certificate':
+        require_once __DIR__ . '/config/database.php';
+        require_once __DIR__ . '/models/WinnerNotification.php';
+        try {
+            $wn   = new WinnerNotification();
+            $w    = $wn->findWinner((int)($_GET['id'] ?? 0));
+            $path = $w ? $wn->certificatePath($w) : null;
+            if (!$path || !is_file($path)) {
+                http_response_code(404);
+                echo 'Certificate not found';
+                exit;
+            }
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: inline; filename="' . $w['certificate']['file'] . '"');
+            header('Content-Length: ' . filesize($path));
+            header('X-Content-Type-Options: nosniff');
+            header('Cache-Control: private, no-store');
+            readfile($path);
+        } catch (Throwable $e) {
+            http_response_code(500);
+            echo 'Error: ' . htmlspecialchars($e->getMessage());
+        }
+        exit;
 
     // -----------------------------------------------------------------------
     // Export Data

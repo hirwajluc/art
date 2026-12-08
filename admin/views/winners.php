@@ -53,6 +53,7 @@
                 <span><i class="fas fa-circle" style="color:#cd7f32;font-size:8px;"></i> 3rd</span>
                 <span style="color:#6b7280;">Top 8 per category · ranked by jury average score (out of <?php echo $totalMaxScore; ?>)</span>
             </div>
+            <a href="?page=winner_emails" class="btn btn-primary"><i class="fas fa-envelope-open-text"></i> Congratulation emails</a>
         </div>
 
         <?php foreach ($topByCategory as $catKey => $cat): ?>
