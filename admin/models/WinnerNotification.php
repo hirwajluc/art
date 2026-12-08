@@ -17,6 +17,7 @@ require_once __DIR__ . '/../helpers/Mailer.php';
 class WinnerNotification {
 
     const SUBJECT = 'Congratulations - GREATER Art Competition Recognition';
+    const LOGO_CID = 'greater-logo@greaterproject.eu';
 
     /**
      * The approved email text, word for word. Only the four [placeholders] are replaced
@@ -428,16 +429,92 @@ EOT;
         ]);
     }
 
-    /** The same words as HTML paragraphs (for mail apps that prefer HTML). No text is added. */
-    public static function textToHtml($text) {
-        $paragraphs = preg_split("/\n{2,}/", str_replace("\r\n", "\n", $text));
-        $html = '';
-        foreach ($paragraphs as $p) {
-            $html .= '<p style="margin:0 0 14px 0;">' . nl2br(htmlspecialchars($p, ENT_QUOTES, 'UTF-8'), false) . "</p>\n";
+    /** The GREATER logo shown at the top of the HTML email (sent as an inline image). */
+    public static function logoPath() {
+        return dirname(__DIR__) . '/assets/email/greater-logo.png';
+    }
+
+    /** The logo as a data: URI, for the admin preview. */
+    public static function logoDataUri() {
+        $p = self::logoPath();
+        return is_file($p) ? 'data:image/png;base64,' . base64_encode(file_get_contents($p)) : null;
+    }
+
+    /** Accent colour of a place, as on the certificate seals: gold, silver, bronze, then GREATER blue. */
+    private static function placeColour($place) {
+        $colours = [1 => '#C9A227', 2 => '#9AA3AD', 3 => '#B8733A'];
+        return isset($colours[$place]) ? $colours[$place] : '#00ADE5';
+    }
+
+    /**
+     * The HTML version of the email: the same template words in a branded layout,
+     * with the artwork title, place and category in bold. No words are added.
+     *
+     * @param string|null $logoSrc  logo image source (cid:… when sending, a data: URI
+     *                              for the preview); null leaves the logo out
+     */
+    public static function renderHtml(array $w, $logoSrc = null) {
+        $e = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
+        $bold = function ($s) use ($e) { return '<strong style="font-weight:700;color:#0B3D5C;">' . $e($s) . '</strong>'; };
+        $values = [
+            '[Full Name]'           => $e($w['full_name']),
+            '[Art Topic]'           => $bold($w['art_topic']),
+            '[1st/2nd/3rd/etc...]'  => $bold($w['place_label']),
+            '[Category]'            => $bold($w['category_label']),
+        ];
+        $font = 'font-family:Arial,Helvetica,sans-serif;';
+
+        // Paragraphs come straight from the template; only their styling differs.
+        $paragraphs = preg_split("/\n{2,}/", self::TEMPLATE);
+        $last = count($paragraphs) - 1;
+        $rows = '';
+        foreach ($paragraphs as $i => $p) {
+            $text = strtr(nl2br($e($p), false), $values);
+            if ($i === 0) {                                   // greeting
+                $rows .= '<p style="margin:0 0 22px 0;' . $font . 'font-size:17px;line-height:1.5;color:#1F2D3D;">' . $text . "</p>\n";
+            } elseif (strpos($p, '[Art Topic]') !== false) {  // the award, highlighted
+                $rows .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;"><tr>'
+                       . '<td style="background-color:#F0F8FD;border-left:5px solid ' . self::placeColour($w['place']) . ';border-radius:8px;padding:18px 22px;'
+                       . $font . 'font-size:16px;line-height:1.7;color:#1F2D3D;">' . $text . "</td></tr></table>\n";
+            } elseif ($i === $last - 1) {                     // "Warm regards,"
+                $rows .= '<p style="margin:32px 0 4px 0;' . $font . 'font-size:16px;line-height:1.5;color:#33475B;">' . $text . "</p>\n";
+            } elseif ($i === $last) {                         // signature
+                $rows .= '<p style="margin:0;' . $font . 'font-size:16px;line-height:1.5;color:#0077B3;">' . $text . "</p>\n";
+            } else {
+                $rows .= '<p style="margin:0 0 18px 0;' . $font . 'font-size:16px;line-height:1.7;color:#33475B;">' . $text . "</p>\n";
+            }
         }
-        return "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n</head>\n"
-             . "<body style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222222;\">\n"
-             . $html . "</body>\n</html>\n";
+
+        $cell = function ($colour, $width) {
+            return '<td width="' . $width . '" height="6" bgcolor="' . $colour . '" style="height:6px;line-height:6px;font-size:0;background-color:'
+                 . $colour . ';">&nbsp;</td>';
+        };
+        $bar = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+             . $cell('#00ADE5', '64%') . $cell('#FFE200', '22%') . $cell('#006F2D', '14%') . '</tr></table>';
+
+        $logo = $logoSrc === null ? '' :
+            '<tr><td align="center" class="px" style="padding:34px 40px 26px 40px;">'
+          . '<img src="' . $e($logoSrc) . '" width="320" alt="GREATER" style="display:block;width:320px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">'
+          . "</td></tr>\n"
+          . '<tr><td class="px" style="padding:0 40px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+          . '<td height="1" style="height:1px;line-height:1px;font-size:0;background-color:#E3EBF2;">&nbsp;</td></tr></table></td></tr>' . "\n";
+
+        return "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n"
+             . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
+             . "<meta name=\"x-apple-disable-message-reformatting\">\n"
+             . '<title>' . $e(self::SUBJECT) . "</title>\n"
+             . "<style>@media only screen and (max-width:620px){ .px{ padding-left:22px !important; padding-right:22px !important; } }</style>\n"
+             . "</head>\n"
+             . '<body style="margin:0;padding:0;background-color:#EEF3F8;">' . "\n"
+             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EEF3F8" style="background-color:#EEF3F8;">'
+             . '<tr><td align="center" style="padding:32px 12px;">' . "\n"
+             . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" '
+             . 'style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #E1E8EF;border-radius:14px;overflow:hidden;">' . "\n"
+             . '<tr><td>' . $bar . "</td></tr>\n"
+             . $logo
+             . '<tr><td class="px" style="padding:30px 40px 38px 40px;">' . "\n" . $rows . "</td></tr>\n"
+             . '<tr><td>' . $bar . "</td></tr>\n"
+             . "</table>\n</td></tr></table>\n</body>\n</html>\n";
     }
 
     /** Everything the admin needs to check before sending. Sends nothing. */
@@ -458,6 +535,7 @@ EOT;
             'cc_errors'   => $ccErrors,
             'subject'     => self::SUBJECT,
             'body'        => self::renderBody($w),
+            'html'        => self::renderHtml($w, self::logoDataUri()),
             'attachment'  => $w['certificate']['status'] === 'ok'
                 ? ['file' => $w['certificate']['file'], 'size' => $w['certificate']['size']]
                 : null,
@@ -549,10 +627,13 @@ EOT;
         }
 
         $body   = self::renderBody($w);
+        $logo   = is_file(self::logoPath()) ? self::logoPath() : null;
+        $html   = self::renderHtml($w, $logo ? 'cid:' . self::LOGO_CID : null);
+        $inline = $logo ? [['cid' => self::LOGO_CID, 'path' => $logo, 'type' => 'image/png', 'name' => 'greater-logo.png']] : [];
         $mailer = new Mailer();
         try {
-            $result = $mailer->sendWithAttachment($w['email'], self::SUBJECT, $body, self::textToHtml($body),
-                                                  $cc, $path, $w['certificate']['file']);
+            $result = $mailer->sendWithAttachment($w['email'], self::SUBJECT, $body, $html,
+                                                  $cc, $path, $w['certificate']['file'], 'application/pdf', $inline);
         } catch (Throwable $e) {
             $result = 'Error: ' . $e->getMessage();
         }

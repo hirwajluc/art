@@ -116,6 +116,10 @@ $h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
         .pv .kv { display:grid; grid-template-columns:96px 1fr; gap:5px 10px; margin-bottom:12px; }
         .pv .kv b { color:#6b7280; font-weight:600; }
         .pv .kv span { word-break:break-all; }
+        .pv-tabs { display:flex; gap:6px; margin-bottom:8px; }
+        .pv-tab { border:1px solid #d1d5db; background:#fff; color:#374151; border-radius:16px; padding:5px 14px; font-size:12.5px; font-weight:600; cursor:pointer; }
+        .pv-tab.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+        .pv-frame { display:block; width:100%; height:640px; border:1px solid #e5e7eb; border-radius:8px; background:#EEF3F8; }
         .pv pre { white-space:pre-wrap; word-wrap:break-word; font-family:Arial,Helvetica,sans-serif; font-size:14px; line-height:1.55; background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:14px 16px; color:#111827; }
         .pv .att { display:flex; align-items:center; gap:10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 12px; margin-bottom:12px; }
         .pv .att.missing { background:#fef2f2; border-color:#fecaca; }
@@ -461,7 +465,24 @@ $h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                   '<b>To</b><span>' + esc(d.to) + '</span>' +
                   '<b>CC</b><span>' + (d.cc.length ? esc(d.cc.join(', ')) : '<i style="color:#9ca3af">none</i>') + ccBad + '</span>' +
                   '<b>Subject</b><span><strong>' + esc(d.subject) + '</strong></span></div>' +
-                  att + '<pre>' + esc(d.body) + '</pre></div>',
+                  att +
+                  '<div class="pv-tabs"><button type="button" class="pv-tab active" data-view="html">Formatted email</button>' +
+                  '<button type="button" class="pv-tab" data-view="text">Plain-text version</button></div>' +
+                  // Sandboxed frame: the email's HTML is shown as recipients see it; no scripts can run in it.
+                  '<iframe class="pv-frame" sandbox="allow-same-origin" title="Formatted email"></iframe>' +
+                  '<pre style="display:none">' + esc(d.body) + '</pre></div>',
+            didOpen: popup => {
+                const frame = popup.querySelector('.pv-frame'), pre = popup.querySelector('.pv pre');
+                frame.addEventListener('load', () => {
+                    try { frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px'; } catch (e) {}
+                });
+                frame.srcdoc = d.html;
+                popup.querySelectorAll('.pv-tab').forEach(t => t.addEventListener('click', () => {
+                    popup.querySelectorAll('.pv-tab').forEach(x => x.classList.toggle('active', x === t));
+                    frame.style.display = t.dataset.view === 'html' ? 'block' : 'none';
+                    pre.style.display   = t.dataset.view === 'text' ? 'block' : 'none';
+                }));
+            },
         });
     }
 
