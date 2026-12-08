@@ -440,12 +440,6 @@ EOT;
         return is_file($p) ? 'data:image/png;base64,' . base64_encode(file_get_contents($p)) : null;
     }
 
-    /** Accent colour of a place, as on the certificate seals: gold, silver, bronze, then GREATER blue. */
-    private static function placeColour($place) {
-        $colours = [1 => '#C9A227', 2 => '#9AA3AD', 3 => '#B8733A'];
-        return isset($colours[$place]) ? $colours[$place] : '#00ADE5';
-    }
-
     /**
      * The HTML version of the email: the same template words in a branded layout,
      * with the artwork title, place and category in bold. No words are added.
@@ -470,13 +464,7 @@ EOT;
         $rows = '';
         foreach ($paragraphs as $i => $p) {
             $text = strtr(nl2br($e($p), false), $values);
-            if ($i === 0) {                                   // greeting
-                $rows .= '<p style="margin:0 0 22px 0;' . $font . 'font-size:17px;line-height:1.5;color:#1F2D3D;">' . $text . "</p>\n";
-            } elseif (strpos($p, '[Art Topic]') !== false) {  // the award, highlighted
-                $rows .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;"><tr>'
-                       . '<td style="background-color:#F0F8FD;border-left:5px solid ' . self::placeColour($w['place']) . ';border-radius:8px;padding:18px 22px;'
-                       . $font . 'font-size:16px;line-height:1.7;color:#1F2D3D;">' . $text . "</td></tr></table>\n";
-            } elseif ($i === $last - 1) {                     // "Warm regards,"
+            if ($i === $last - 1) {                           // "Warm regards,"
                 $rows .= '<p style="margin:32px 0 4px 0;' . $font . 'font-size:16px;line-height:1.5;color:#33475B;">' . $text . "</p>\n";
             } elseif ($i === $last) {                         // signature
                 $rows .= '<p style="margin:0;' . $font . 'font-size:16px;line-height:1.5;color:#0077B3;">' . $text . "</p>\n";
